@@ -122,7 +122,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
   </div>
 </div>
 
-<audio id="song" loop preload="auto" playsinline><source src="song.mp3" type="audio/mpeg"><source id="songSrc" src="song.m4a" type="audio/mp4"></audio>
+<audio id="song" preload="auto" playsinline><source src="song.mp3" type="audio/mpeg"><source id="songSrc" src="song.m4a" type="audio/mp4"></audio>
 
 <script>
 {
@@ -518,6 +518,7 @@ if (document.fonts && document.fonts.load) {
 
 /* ---------- music: song.mp3 or song.m4a beside this page if present, otherwise the official video on YouTube ---------- */
 const VID = 'aAkMkVFwAoo';
+const START = 57; // seconds: begin at the climax, and return here on every repeat
 const audio = $('song');
 const btn = $('music'), wrap = $('ytWrap'), msg = $('ytMsg');
 let fileState = 'unknown', mode = null, yt = null, ytReady = false, ytWant = false, ytLoading = false, opened = false;
@@ -525,6 +526,12 @@ let fileState = 'unknown', mode = null, yt = null, ytReady = false, ytWant = fal
 $('songSrc').addEventListener('error', () => { fileState = 'missing'; loadYT(); });
 audio.addEventListener('canplay', () => { fileState = 'ok'; });
 audio.addEventListener('play', updateBtn);
+audio.addEventListener('ended', () => { audio.currentTime = START; audio.play().catch(() => {}); });
+let started = false;
+function toStart() {
+  if (audio.readyState >= 1) audio.currentTime = START;
+  else audio.addEventListener('loadedmetadata', () => { audio.currentTime = START; }, { once: true });
+}
 audio.addEventListener('pause', updateBtn);
 
 function loadYT() {
@@ -533,12 +540,12 @@ function loadYT() {
   window.onYouTubeIframeAPIReady = () => {
     yt = new YT.Player('ytFrame', {
       width: 200, height: 113, videoId: VID,
-      playerVars: { playsinline: 1, rel: 0, loop: 1, playlist: VID, controls: 1 },
+      playerVars: { playsinline: 1, rel: 0, controls: 1, start: START },
       events: {
         onReady: () => { ytReady = true; if (ytWant) ytPlay(); },
         onStateChange: e => {
           if (e.data === 1) { wrap.classList.remove('show'); mode = 'yt'; }
-          if (e.data === 0) { yt.seekTo(0); yt.playVideo(); }
+          if (e.data === 0) { yt.seekTo(START, true); yt.playVideo(); }
           updateBtn();
         },
         onError: () => showFallback(true)
@@ -570,6 +577,7 @@ function useYT() {
 function startMusic() {
   if (fileState === 'missing') return useYT();
   audio.volume = 0.9;
+  if (!started) { started = true; toStart(); }
   const p = audio.play();
   if (p && p.then) p.then(() => { mode = 'file'; updateBtn(); }, () => { fileState = 'missing'; useYT(); });
   else mode = 'file';
