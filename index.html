@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>Merry Christmas, Paris</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05070f;--ink:#f4efe6;--gold:#f7d58b;--rose:#ff8fb1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font:17px/1.5 "Cormorant Garamond",Georgia,"Times New Roman",serif;-webkit-font-smoothing:antialiased}
+canvas{display:block}
+#sky{position:fixed;inset:0;width:100%;height:100%}
+
+#stage{
+  position:relative;height:100vh;height:100dvh;
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"title" "tree" "note";
+  gap:clamp(4px,1.2vh,14px);
+  padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+h1{
+  grid-area:title;margin:0;text-align:center;
+  font-weight:500;font-size:clamp(30px,3.4vmin + 16px,58px);line-height:1.08;
+  color:var(--gold);text-shadow:0 0 22px rgba(255,196,96,.35);text-wrap:balance;
+}
+#treeBox{grid-area:tree;position:relative}
+#tree{position:absolute;inset:0;width:100%;height:100%}
+#note{grid-area:note;display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.8vh,10px)}
+#heart{width:clamp(110px,19vmin,176px);aspect-ratio:1.15/1}
+.poem{
+  margin:0;text-align:center;font-style:italic;font-weight:500;
+  font-size:clamp(18px,1.6vmin + 12px,29px);line-height:1.32;color:#fbeee6;
+  text-shadow:0 0 14px rgba(255,143,177,.25);
+}
+.poem span{display:block;text-wrap:balance}
+
+@media (orientation:landscape) and (max-height:560px){
+  #stage{
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);
+    grid-template-areas:"tree ." "tree title" "tree note" "tree .";
+    column-gap:24px;
+  }
+  #heart{width:clamp(90px,27vh,130px)}
+}
+
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+#music{
+  position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
+  width:44px;height:44px;border-radius:50%;border:1px solid rgba(247,213,139,.45);
+  background:rgba(10,14,28,.6);color:var(--gold);font:700 18px/1 "JetBrains Mono",Consolas,monospace;
+  display:grid;place-items:center;z-index:5;transition:opacity .3s;
+}
+#music[hidden]{display:none}
+#music.off{opacity:.55}
+#music.off::after{content:"";position:absolute;width:26px;height:2px;background:currentColor;transform:rotate(-45deg)}
+
+#gate{
+  position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(ellipse at center,rgba(5,7,15,.45),rgba(5,7,15,.82));
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  transition:opacity 1.1s ease,visibility 1.1s;
+}
+#gate.gone{opacity:0;visibility:hidden}
+#gate .card{text-align:center;max-width:440px}
+#gate p{margin:0 0 6px;font-style:italic;font-size:20px;color:var(--rose)}
+#gate h2{margin:0 0 26px;font-weight:500;font-size:clamp(30px,6vw,44px);line-height:1.1;color:var(--ink);text-wrap:balance}
+#open{
+  min-height:52px;padding:12px 30px;border-radius:999px;border:1px solid var(--gold);
+  background:linear-gradient(180deg,rgba(247,213,139,.22),rgba(247,213,139,.08));
+  color:var(--gold);font-size:21px;font-weight:600;letter-spacing:.01em;
+  box-shadow:0 0 28px rgba(247,213,139,.22);transition:transform .2s,box-shadow .2s;
+}
+#open:hover{transform:translateY(-1px);box-shadow:0 0 40px rgba(247,213,139,.38)}
+#gate small{display:block;margin-top:14px;font-size:15px;color:#b9c0d6}
+
+#ytWrap{
+  position:fixed;z-index:6;right:16px;bottom:16px;width:220px;padding:10px;border-radius:14px;
+  background:rgba(10,14,28,.92);border:1px solid rgba(247,213,139,.35);
+  opacity:.01;pointer-events:none;transition:opacity .4s;
+}
+#ytWrap.show{opacity:1;pointer-events:auto}
+#ytWrap p{margin:0 0 8px;font-size:16px;text-align:center;color:var(--gold)}
+#ytWrap a{color:var(--rose)}
+#ytFrame,#ytWrap iframe{display:block;width:200px;height:113px;border:0;border-radius:8px}
+@media (max-width:600px){#ytWrap{left:50%;right:auto;bottom:auto;top:96px;transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main id="stage">
+  <h1>Merry Christmas to Paris</h1>
+  <div id="treeBox" role="img" aria-label="A spinning Christmas tree drawn in coloured letters, with lights, a star and presents"><canvas id="tree"></canvas></div>
+  <div id="note">
+    <canvas id="heart" role="img" aria-label="A beating heart made of the words you and me"></canvas>
+    <p class="poem"><span>If Christmas wishes could come true,</span><span>I’d close my eyes and wake beside you.</span></p>
+  </div>
+</main>
+
+<button id="music" type="button" aria-label="Pause music" hidden>♪</button>
+
+<div id="ytWrap" aria-live="polite">
+  <p id="ytMsg">Tap play for our song</p>
+  <div id="ytFrame"></div>
+</div>
+
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="card">
+    <p>For Paris</p>
+    <h2 id="gateTitle">A little Christmas, made just for you</h2>
+    <button id="open" type="button">Open your gift</button>
+    <small>Turn your sound on</small>
+  </div>
+</div>
+
+<audio id="song" loop preload="auto" playsinline><source src="song.mp3" type="audio/mpeg"><source id="songSrc" src="song.m4a" type="audio/mp4"></audio>
+
+<script>
+{
+const TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const frac = x => x - Math.floor(x);
+const now = () => performance.now() / 1000;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MONO = '"JetBrains Mono", Consolas, Menlo, "Courier New", monospace';
+
+function hash(a, b, s) {
+  let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(s | 0, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+/* ---------- palette: every colour is a 12-step ramp out of the night ---------- */
+const BG = [5, 7, 15];
+const pal = [];
+function ramp(rgb) {
+  const base = pal.length;
+  for (let k = 0; k < 12; k++) {
+    const b = (k + 1) / 12;
+    let c = rgb.map((v, i) => BG[i] + (v - BG[i]) * b);
+    if (b > 0.8) { const w = (b - 0.8) / 0.2 * 0.3; c = c.map(v => v + (255 - v) * w); }
+    pal.push(`rgb(${c.map(v => Math.round(v)).join(',')})`);
+  }
+  return base;
+}
+const GREENS = [[46, 214, 120], [160, 226, 62], [24, 178, 136], [70, 160, 86]].map(ramp);
+const GOLD = ramp([255, 206, 96]);
+const SILVER = ramp([255, 244, 214]);
+const ORN_RGB = [[255, 72, 96], [255, 196, 64], [90, 192, 255], [255, 128, 206], [255, 246, 226]];
+const ORNS = ORN_RGB.map(ramp);
+const MINT = ramp([200, 255, 226]);
+const BARK = ramp([160, 102, 54]);
+const SNOW = ramp([212, 226, 255]);
+const GIFT_R = ramp([236, 64, 78]);
+const GIFT_B = ramp([84, 152, 244]);
+const GIFT_G = ramp([60, 190, 120]);
+const buckets = pal.map(() => []);
+
+function sprite(rgb, size = 64) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gr.addColorStop(0, `rgba(${rgb},0.9)`);
+  gr.addColorStop(0.25, `rgba(${rgb},0.35)`);
+  gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, size, size);
+  return c;
+}
+const GLOWS = ORN_RGB.map(c => sprite(c.join(',')));
+const STAR_GLOW = sprite('255,214,120', 128);
+
+const POOL = 'MERRYCHRISTMASPARISLOVEXMAS++..*+.*';
+const TREE_CYCLE = 40;
+
+/* ---------- sky: twinkling stars + drifting ASCII snow ---------- */
+const sky = $('sky'), sctx = sky.getContext('2d');
+let SW = 0, SH = 0, stars = [], flakes = [];
+function layoutSky() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  SW = innerWidth; SH = innerHeight;
+  sky.width = SW * dpr; sky.height = SH * dpr;
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const nStars = Math.min(520, Math.round(SW * SH / 2600));
+  stars = Array.from({ length: nStars }, (_, i) => ({
+    x: Math.random() * SW, y: Math.random() * SH,
+    c: '..+.*.+.'[i % 8], s: 8 + Math.floor(Math.random() * 6),
+    p: Math.random() * TAU, v: 0.6 + Math.random() * 2
+  }));
+  const nFlakes = reduced ? 0 : Math.min(110, Math.round(SW / 13));
+  flakes = Array.from({ length: nFlakes }, () => newFlake(true));
+}
+function newFlake(anywhere) {
+  return {
+    x: Math.random() * SW, y: anywhere ? Math.random() * SH : -20,
+    vy: 14 + Math.random() * 34, sw: 6 + Math.random() * 18, p: Math.random() * TAU,
+    c: '*.+*..'[Math.floor(Math.random() * 6)], s: 9 + Math.floor(Math.random() * 7), a: 0.18 + Math.random() * 0.35
+  };
+}
+const glyphs = new Map();
+function glyph(c, size, color) {
+  const key = c + size + color;
+  let g = glyphs.get(key);
+  if (!g) {
+    const dpr = Math.min(devicePixelRatio || 1, 2), px = Math.ceil(size * 1.4);
+    g = document.createElement('canvas');
+    g.width = g.height = Math.ceil(px * dpr);
+    const x = g.getContext('2d');
+    x.scale(dpr, dpr);
+    x.font = `${size}px ${MONO}`;
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = color;
+    x.fillText(c, px / 2, px / 2);
+    g.px = px;
+    glyphs.set(key, g);
+  }
+  return g;
+}
+function drawSky(t, dt) {
+  sctx.clearRect(0, 0, SW, SH);
+  const g = sctx.createLinearGradient(0, 0, 0, SH);
+  g.addColorStop(0, '#04050c'); g.addColorStop(0.6, '#070b1c'); g.addColorStop(1, '#0b1330');
+  sctx.fillStyle = g; sctx.fillRect(0, 0, SW, SH);
+  for (const s of stars) {
+    const im = glyph(s.c, s.s, '#d6defc');
+    sctx.globalAlpha = 0.12 + 0.42 * (0.5 + 0.5 * Math.sin(t * s.v + s.p));
+    sctx.drawImage(im, s.x - im.px / 2, s.y - im.px / 2, im.px, im.px);
+  }
+  for (let i = 0; i < flakes.length; i++) {
+    const f = flakes[i];
+    f.y += f.vy * dt;
+    if (f.y > SH + 20) { flakes[i] = newFlake(false); continue; }
+    const im = glyph(f.c, f.s, '#ffffff');
+    sctx.globalAlpha = f.a;
+    sctx.drawImage(im, f.x + Math.sin(t * 0.8 + f.p) * f.sw - im.px / 2, f.y - im.px / 2, im.px, im.px);
+  }
+  sctx.globalAlpha = 1;
+}
+
+/* ---------- the ASCII tree: a ray-cast, layered cone, one character per cell ---------- */
+const tc = $('tree'), tctx = tc.getContext('2d');
+const L = {};
+const GIFTS = [
+  { rows: [' __\\/__ ', '|  ||  |', '|__||__|'], rib: [3, 4], box: GIFT_R, side: -1 },
+  { rows: [' _\\/_ ', '| || |', '|_||_|'], rib: [2, 3], box: GIFT_B, side: 1 },
+  { rows: ['      ', ' _\\/_ ', '|_||_|'], rib: [2, 3], box: GIFT_G, side: 1, far: true }
+];
+function layoutTree() {
+  const box = $('treeBox');
+  const W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  tc.width = Math.round(W * dpr); tc.height = Math.round(H * dpr);
+  tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const fs = clamp(H / 60, 7, 16);
+  tctx.font = `700 ${fs}px ${MONO}`;
+  const cw = tctx.measureText('M').width || fs * 0.6;
+  const ch = fs * 1.08;
+  const rows = Math.floor(H / ch);
+  const starRows = 4, trunkRows = 3, groundRows = 3;
+  let body = rows - starRows - trunkRows - groundRows;
+  let R = Math.min(W * 0.46, body * ch * 0.42);
+  body = Math.min(body, Math.floor(R / 0.42 / ch));
+  const used = starRows + body + trunkRows + groundRows;
+  const top = (H - used * ch) / 2;
+  Object.assign(L, { W, H, fs, cw, ch, starRows, trunkRows, groundRows, body, R, top, cx: W / 2 });
+}
+
+function put(k, x, y, c) { const b = buckets[k]; b.push(x, y, c); }
+
+function drawTree(t, cyc) {
+  const { W, H, fs, cw, ch, body, R, top, cx, starRows, trunkRows, groundRows } = L;
+  if (!body) return;
+  for (const b of buckets) b.length = 0;
+  const glows = [];
+  tctx.clearRect(0, 0, W, H);
+
+  const grow = smooth(0.2, 5.2, cyc);
+  const fade = smooth(36.5, 39.4, cyc);
+  const lightsOn = smooth(4.6, 7.2, cyc);
+  const rot = t * TAU / (reduced ? 40 : 14);
+  const turns = 4.5, gThick = 0.62 * turns / body;
+  const tiers = 7;
+  const bodyTop = top + starRows * ch;
+  const sweepPos = frac(cyc / 7) * 1.5 - 0.25;
+
+  for (let j = 0; j < body; j++) {
+    const h = 1 - (j + 0.5) / body;
+    const y = bodyTop + j * ch;
+    const lo = fade * 1.1 - 0.05;
+    const hi = grow * 1.12 - 0.06;
+    if (h > hi || h > 1 - lo) continue;
+    const edge = (hi - h < 0.05) || (fade > 0 && h > 1 - lo - 0.05);
+    const r = Math.max(cw * 0.7, R * (0.035 + 0.965 * (1 - h)) * (0.7 + 0.3 * (1 - frac(h * tiers + 0.12))));
+    const U = Math.max(6, Math.round(TAU * r / cw));
+    const cmax = Math.ceil(r * 1.08 / cw);
+    const sweep = 1 + 0.45 * Math.exp(-(((h - sweepPos) * 9) ** 2));
+    for (let c = -cmax; c <= cmax; c++) {
+      const dx = c * cw, x = cx + dx, ax = Math.abs(dx);
+      if (ax > r) {
+        if (ax < r * 1.08 && hash(c, j, Math.floor(t * 5)) < 0.3) put(GREENS[0] + 2, x, y, '.');
+        continue;
+      }
+      const n = Math.sqrt(r * r - dx * dx) / r;
+      const th = Math.asin(dx / r) + rot;
+      const s = th / TAU;
+      const u = Math.floor(frac(s) * U), v = j;
+      let b = (0.2 + 0.8 * Math.pow(n, 0.6)) * (0.94 - 0.1 * dx / r);
+
+      if (edge) { put(MINT + Math.floor(clamp(b, 0.3, 1) * 11), x, y, POOL[Math.floor(Math.random() * POOL.length)]); continue; }
+
+      const sp = s + h * turns;
+      const d1 = Math.abs(frac(sp + 0.5) - 0.5);
+      const d2 = Math.abs(frac(sp) - 0.5);
+      if (d1 < gThick) {
+        const tw = 0.7 + 0.3 * Math.sin(t * 4 - sp * 30);
+        put(GOLD + Math.floor(clamp(b * tw * 1.15, 0, 0.999) * 12), x, y, (u + v) % 3 ? '*' : '+');
+        continue;
+      }
+      if (d2 < gThick * 0.7 && u % 2 === 0) {
+        const tw = 0.55 + 0.45 * Math.sin(t * 5 + u * 1.7);
+        put(SILVER + Math.floor(clamp(b * tw * 1.1, 0, 0.999) * 12), x, y, u % 4 ? '.' : "'");
+        continue;
+      }
+      const hv = hash(u, v, 1);
+      if (hv < 0.055 && lightsOn > hash(u, v, 4)) {
+        const ci = Math.floor(hash(u, v, 2) * 5);
+        const tw = 0.5 + 0.5 * Math.sin(t * (1.4 + hash(u, v, 3) * 2.6) + hash(u, v, 5) * TAU);
+        const lb = clamp((0.35 + 0.65 * tw) * (0.35 + 0.65 * n), 0, 0.999);
+        put(ORNS[ci] + Math.floor(lb * 12), x, y, hv < 0.018 ? 'O' : hv < 0.036 ? 'o' : '@');
+        if (n > 0.3) glows.push(x, y + ch / 2, ci, lb * n);
+        continue;
+      }
+      const gi = Math.floor(hash(u, v, 6) * 4);
+      let ci = Math.floor(hash(u, v, 7) * POOL.length);
+      if (hash(u, v, 8) < 0.03) ci = (ci + Math.floor(t * 3)) % POOL.length;
+      put(GREENS[gi] + Math.floor(clamp(b * sweep, 0, 0.999) * 12), x, y, POOL[ci]);
+    }
+  }
+
+  /* trunk + presents */
+  const trunkTop = bodyTop + body * ch;
+  const shown = grow > 0.02 && fade < 0.98;
+  if (shown) {
+    const tw = Math.max(2, Math.round(R * 0.085 / cw));
+    for (let j = 0; j < trunkRows; j++) {
+      for (let c = -tw; c <= tw; c++) {
+        const n = Math.sqrt(1 - (c / (tw + 0.5)) ** 2);
+        put(BARK + Math.floor(clamp(0.25 + 0.7 * n, 0, 0.999) * 12), cx + c * cw, trunkTop + j * ch, (c + j) % 2 ? '|' : '#');
+      }
+    }
+    const gb = 0.75 + 0.25 * Math.sin(t * 2);
+    for (const g of GIFTS) {
+      const wdt = g.rows[0].length;
+      let off = g.side < 0 ? -(tw + 3 + wdt) : tw + 3;
+      if (g.far) off = tw + 3 + GIFTS[1].rows[0].length + 2;
+      if (Math.abs(off) * cw + wdt * cw > W / 2 - cw) continue;
+      g.rows.forEach((line, j) => {
+        for (let i = 0; i < line.length; i++) {
+          const chh = line[i];
+          if (chh === ' ') continue;
+          const k = g.rib.includes(i) ? GOLD + Math.floor(gb * 11) : g.box + 9;
+          put(k, cx + (off + i) * cw, trunkTop + j * ch, chh);
+        }
+      });
+    }
+
+    /* snowy ground */
+    const groundTop = trunkTop + trunkRows * ch;
+    const SN = ".,:'`~-_.";
+    for (let j = 0; j < groundRows; j++) {
+      const wg = Math.min(W / 2 - cw, R * (0.78 + j * 0.2));
+      const cm = Math.floor(wg / cw);
+      for (let c = -cm; c <= cm; c++) {
+        const q = Math.abs(c * cw) / wg;
+        if (hash(c, j, 11) < q * q * 0.8) continue;
+        const sparkle = hash(c, j, 12) < 0.04 ? 0.5 + 0.5 * Math.sin(t * 3 + c) : 0;
+        put(SNOW + Math.floor(clamp((1 - q * q) * 0.6 + 0.15 + sparkle * 0.4, 0, 0.999) * 12), cx + c * cw, groundTop + j * ch, SN[Math.floor(hash(c, j, 13) * SN.length)]);
+      }
+    }
+  }
+
+  /* glows first (additive), then characters on top */
+  tctx.globalCompositeOperation = 'lighter';
+  const gs = cw * 4;
+  for (let i = 0; i < glows.length; i += 4) {
+    tctx.globalAlpha = glows[i + 3] * 0.55;
+    tctx.drawImage(GLOWS[glows[i + 2]], glows[i] - gs / 2, glows[i + 1] - gs / 2, gs, gs);
+  }
+
+  /* star topper: a glowing core with pulsing ASCII rays */
+  const starA = smooth(5.0, 6.4, cyc) * (1 - smooth(36.2, 36.9, cyc));
+  const sy = top + (starRows - 1.6) * ch;
+  if (starA > 0) {
+    const pulse = 0.85 + 0.15 * Math.sin(t * 2.4);
+    const sg = ch * 9 * pulse * starA;
+    tctx.globalAlpha = 0.8 * starA;
+    tctx.drawImage(STAR_GLOW, cx - sg / 2, sy - sg / 2, sg, sg);
+  }
+  tctx.globalCompositeOperation = 'source-over';
+  tctx.globalAlpha = 1;
+
+  if (starA > 0) {
+    const ph = Math.sin(t * 3);
+    const rays = [[0, -1, '|'], [1, -1, '/'], [-1, -1, '\\'], [1, 0, '-'], [-1, 0, '-'], [1, 1, '\\'], [-1, 1, '/']];
+    for (const [dx, dy, chh] of rays) {
+      const diag = dx && dy;
+      const lvl = Math.floor(clamp(starA * (diag ? 0.55 - 0.35 * ph : 0.6 + 0.35 * ph), 0.05, 0.999) * 12);
+      for (let k = 1; k <= (dy > 0 ? 1 : 2); k++) {
+        const ox = dx * (dy ? k : k + 1) * cw;
+        put(GOLD + Math.max(0, lvl - (k - 1) * 3), cx + ox, sy - ch / 2 + dy * k * ch, chh);
+      }
+    }
+  }
+
+  tctx.textAlign = 'center'; tctx.textBaseline = 'top';
+  tctx.font = `700 ${fs}px ${MONO}`;
+  for (let k = 0; k < buckets.length; k++) {
+    const b = buckets[k];
+    if (!b.length) continue;
+    tctx.fillStyle = pal[k];
+    for (let i = 0; i < b.length; i += 3) tctx.fillText(b[i + 2], b[i], b[i + 1]);
+  }
+
+  if (starA > 0) {
+    tctx.globalAlpha = starA;
+    tctx.textBaseline = 'middle';
+    tctx.font = `700 ${fs * 2.3}px ${MONO}`;
+    tctx.fillStyle = '#fff3c4';
+    tctx.fillText('*', cx, sy + fs * 0.35);
+    tctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- the heart: "you&me", beating ---------- */
+const hc = $('heart'), hctx = hc.getContext('2d');
+const HL = {};
+const HEART_TXT = 'you&me';
+const HEART_GLOW = sprite('255,110,150', 128);
+function layoutHeart() {
+  const w = hc.clientWidth, h = hc.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  hc.width = Math.round(w * dpr); hc.height = Math.round(h * dpr);
+  hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = 21, cw = w / cols, fs = cw / 0.6;
+  Object.assign(HL, { w, h, cols, cw, fs, ch: fs * 0.86, rows: Math.floor(h / (fs * 0.86)) });
+}
+function drawHeart(t) {
+  const { w, h, cols, cw, fs, ch, rows } = HL;
+  if (!rows) return;
+  hctx.clearRect(0, 0, w, h);
+  const ph = t % 1.25;
+  const beat = reduced ? 0 : 0.09 * Math.exp(-(((ph - 0.08) / 0.06) ** 2)) + 0.055 * Math.exp(-(((ph - 0.3) / 0.07) ** 2));
+  const s = 0.94 + beat;
+  hctx.globalCompositeOperation = 'lighter';
+  hctx.globalAlpha = 0.35 + beat * 2.5;
+  const g = Math.min(w, h);
+  hctx.drawImage(HEART_GLOW, w / 2 - g / 2, h / 2 - g / 2, g, g);
+  hctx.globalCompositeOperation = 'source-over';
+  hctx.globalAlpha = 1;
+  hctx.font = `700 ${fs}px ${MONO}`;
+  hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
+  const oy = (h - rows * ch) / 2;
+  let k = 0;
+  for (let r = 0; r < rows; r++) {
+    const yy = 1.25 - (r + 0.5) / rows * 2.3;
+    for (let c = 0; c < cols; c++) {
+      const xx = ((c + 0.5) / cols * 2 - 1) * 1.3;
+      const x = xx / s, y = yy / s;
+      const f = (x * x + y * y - 1) ** 3 - x * x * y * y * y;
+      if (f > 0) continue;
+      const depth = clamp(-f * 5, 0, 1);
+      const gy = (r + 0.5) / rows;
+      const R = 255, G = Math.round(150 - 95 * gy), B = Math.round(196 - 110 * gy);
+      const lum = 0.55 + 0.45 * depth + beat * 1.6;
+      hctx.fillStyle = `rgba(${R},${G},${B},${clamp(lum, 0, 1)})`;
+      hctx.fillText(HEART_TXT[k++ % HEART_TXT.length], c * cw + cw / 2, oy + r * ch + ch / 2);
+    }
+  }
+}
+
+/* ---------- loop ---------- */
+let cycleStart = now() - 9, last = now();
+function frame() {
+  const t = now(), dt = Math.min(0.05, t - last);
+  last = t;
+  const cyc = (t - cycleStart) % TREE_CYCLE;
+  drawSky(t, dt);
+  drawTree(t, cyc);
+  drawHeart(t);
+  requestAnimationFrame(frame);
+}
+
+function relayout() { layoutSky(); layoutTree(); layoutHeart(); }
+const ro = new ResizeObserver(() => { layoutTree(); layoutHeart(); });
+ro.observe($('treeBox')); ro.observe(hc);
+addEventListener('resize', layoutSky);
+relayout();
+requestAnimationFrame(frame);
+if (document.fonts && document.fonts.load) {
+  Promise.all([document.fonts.load(`500 12px "JetBrains Mono"`), document.fonts.load(`700 12px "JetBrains Mono"`)])
+    .then(relayout, () => {});
+}
+
+/* ---------- music: song.mp3 or song.m4a beside this page if present, otherwise the official video on YouTube ---------- */
+const VID = 'aAkMkVFwAoo';
+const audio = $('song');
+const btn = $('music'), wrap = $('ytWrap'), msg = $('ytMsg');
+let fileState = 'unknown', mode = null, yt = null, ytReady = false, ytWant = false, ytLoading = false, opened = false;
+
+$('songSrc').addEventListener('error', () => { fileState = 'missing'; loadYT(); });
+audio.addEventListener('canplay', () => { fileState = 'ok'; });
+audio.addEventListener('play', updateBtn);
+audio.addEventListener('pause', updateBtn);
+
+function loadYT() {
+  if (ytLoading) return;
+  ytLoading = true;
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player('ytFrame', {
+      width: 200, height: 113, videoId: VID,
+      playerVars: { playsinline: 1, rel: 0, loop: 1, playlist: VID, controls: 1 },
+      events: {
+        onReady: () => { ytReady = true; if (ytWant) ytPlay(); },
+        onStateChange: e => {
+          if (e.data === 1) { wrap.classList.remove('show'); mode = 'yt'; }
+          if (e.data === 0) { yt.seekTo(0); yt.playVideo(); }
+          updateBtn();
+        },
+        onError: () => showFallback(true)
+      }
+    });
+  };
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = () => { if (opened) showFallback(true); };
+  document.head.appendChild(s);
+}
+function ytPlay() { try { yt.unMute(); yt.setVolume(85); yt.playVideo(); } catch (e) {} }
+function ytPlaying() { try { return yt && yt.getPlayerState() === 1; } catch (e) { return false; } }
+function playing() { return mode === 'file' ? !audio.paused : ytPlaying(); }
+
+function showFallback(broken) {
+  if (!opened || playing()) return;
+  msg.innerHTML = broken
+    ? 'Our song: <a href="https://www.youtube.com/watch?v=' + VID + '" target="_blank" rel="noopener">play it here</a>'
+    : 'Tap play for our song';
+  wrap.classList.add('show');
+}
+function useYT() {
+  mode = 'yt'; ytWant = true;
+  loadYT();
+  if (ytReady) ytPlay();
+  setTimeout(() => { if (!playing()) showFallback(false); }, 3500);
+}
+function startMusic() {
+  if (fileState === 'missing') return useYT();
+  audio.volume = 0.9;
+  const p = audio.play();
+  if (p && p.then) p.then(() => { mode = 'file'; updateBtn(); }, () => { fileState = 'missing'; useYT(); });
+  else mode = 'file';
+}
+function updateBtn() {
+  const on = playing();
+  btn.classList.toggle('off', !on);
+  btn.setAttribute('aria-label', on ? 'Pause music' : 'Play music');
+}
+btn.addEventListener('click', () => {
+  if (mode === 'file') { audio.paused ? audio.play().catch(() => {}) : audio.pause(); }
+  else if (mode === 'yt' && yt) { ytPlaying() ? yt.pauseVideo() : ytPlay(); setTimeout(updateBtn, 400); }
+  else startMusic();
+});
+
+$('open').addEventListener('click', () => {
+  opened = true;
+  $('gate').classList.add('gone');
+  btn.hidden = false;
+  cycleStart = now();
+  startMusic();
+  updateBtn();
+});
+$('open').focus({ preventScroll: true });
+}
+</script>
+</body>
+</html>
