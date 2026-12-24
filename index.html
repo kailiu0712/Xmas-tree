@@ -33,6 +33,9 @@ h1{
 #tree{position:absolute;inset:0;width:100%;height:100%}
 #note{grid-area:note;display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.8vh,10px)}
 #heart{width:clamp(110px,19vmin,176px);aspect-ratio:1.15/1}
+.pair{width:100%;max-width:560px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:clamp(12px,3vw,28px)}
+.name{font-style:italic;font-weight:600;font-size:clamp(24px,1.8vmin + 17px,38px);line-height:1;color:#ffc2d4;text-shadow:0 0 16px rgba(255,120,160,.45);white-space:nowrap}
+.pair .name:first-child{text-align:end}
 .poem{
   margin:0;text-align:center;font-style:italic;font-weight:500;
   font-size:clamp(18px,1.6vmin + 12px,29px);line-height:1.32;color:#fbeee6;
@@ -101,7 +104,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
   <h1>Merry Christmas to Paris</h1>
   <div id="treeBox" role="img" aria-label="A spinning Christmas tree drawn in coloured letters, with lights, a star and presents"><canvas id="tree"></canvas></div>
   <div id="note">
-    <canvas id="heart" role="img" aria-label="A beating heart made of the words you and me"></canvas>
+    <div class="pair">
+      <span class="name">Kai</span>
+      <canvas id="heart" role="img" aria-label="A beating heart made of the words you and me, between the names Kai and Paris"></canvas>
+      <span class="name">Paris</span>
+    </div>
     <p class="poem"><span>If Christmas wishes could come true,</span><span>I’d close my eyes and wake beside you.</span></p>
   </div>
 </main>
